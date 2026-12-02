@@ -84,6 +84,7 @@ export class OrderController {
     });
   }
 
+  // Người dùng hủy đơn hàng của chính họ
   @Post(':id/cancel')
   @UseGuards(TokenGuard)
   async cancelOwnOrder(@Req() req: any, @Param('id') id: string, @Body() body: { reason?: string }) {
@@ -96,6 +97,7 @@ export class OrderController {
     });
   }
 
+  // Xử lý thanh toán lại cho đơn hàng đã tạo trước đó (chỉ hỗ trợ VNPay)
   @Post(':id/retry-payment')
   @UseGuards(TokenGuard)
   async retryPayment(

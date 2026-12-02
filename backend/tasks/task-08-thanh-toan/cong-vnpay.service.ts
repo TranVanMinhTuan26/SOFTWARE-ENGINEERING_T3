@@ -20,6 +20,7 @@ export function taiBienMoiTruong(): void {
     path.join(__dirname, '../../../../.env'),
     path.join(__dirname, '../../../../../.env'),
   ];
+  // Đọc từng file .env nếu tồn tại, parse các dòng key=value và inject vào process.env
   for (const tepTin of cacTepTin) {
     if (fs.existsSync(tepTin)) {
       try {
@@ -48,7 +49,7 @@ export interface VnpayConfig {
   returnUrl: string;
 }
 
-/** Sort object keys alphabetically (required by VNPay signing spec). */
+// Chú ý: VNPay yêu cầu các tham số phải được sắp xếp theo thứ tự A-Z trước khi ký
 export function sapXepThuocTinhDoiTuong(doiTuong: Record<string, string>): Record<string, string> {
   // Chữ ký VNPay phụ thuộc thứ tự tham số, nên tạo object mới có key xếp A-Z
   // thay vì sắp xếp trực tiếp object đầu vào.
@@ -59,7 +60,7 @@ export function sapXepThuocTinhDoiTuong(doiTuong: Record<string, string>): Recor
 
 export const sortObject = sapXepThuocTinhDoiTuong;
 
-/** Build the URL-encoded signing string from sorted params, skipping empty values. */
+// Tạo chuỗi tham số URLSearchParams đã sắp xếp theo A-Z, bỏ giá trị rỗng
 export function taoChuoiKyDuLieu(cacThamSo: Record<string, string>): string {
   // Mã hóa các cặp key/value đã sắp xếp theo URLSearchParams; bỏ giá trị rỗng
   // để chuỗi ký đúng quy tắc mà VNPay dùng khi tính chữ ký.
@@ -76,7 +77,7 @@ export function taoChuoiKyDuLieu(cacThamSo: Record<string, string>): string {
 
 export const signingString = taoChuoiKyDuLieu;
 
-/** HMAC-SHA512 signature over the signing string. */
+// Tạo chữ ký HMAC-SHA512 trên chuỗi tham số chuẩn hóa, trả về hex
 export function kyDuLieuHmacSha512(cacThamSo: Record<string, string>, khoaBiMat: string): string {
   // Tạo chữ ký HMAC-SHA512 trên đúng chuỗi tham số chuẩn hóa, trả về hex để
   // gắn vào URL gửi cổng và để kiểm tra callback về sau.
@@ -85,7 +86,7 @@ export function kyDuLieuHmacSha512(cacThamSo: Record<string, string>, khoaBiMat:
 
 export const sign = kyDuLieuHmacSha512;
 
-/** Timing-safe hex comparison (prevent timing attacks). */
+// So sánh hai chuỗi hex an toàn (constant-time) để tránh rò rỉ thông tin qua thời gian so sánh
 export function soSanhChuoiHexAnToan(chuoiHex1: string, chuoiHex2: string): boolean {
   // Kiểm tra kiểu, độ dài và định dạng trước; timingSafeEqual tránh để thời gian
   // so sánh tiết lộ vị trí byte đầu tiên khác nhau của chữ ký.
@@ -96,10 +97,7 @@ export function soSanhChuoiHexAnToan(chuoiHex1: string, chuoiHex2: string): bool
 
 export const safeEqualHex = soSanhChuoiHexAnToan;
 
-/**
- * Verify a VNPay callback (return URL or IPN).
- * Strips vnp_SecureHash / vnp_SecureHashType before re-signing.
- */
+// Xác thực callback VNPay bằng cách tính chữ ký kỳ vọng và so sánh với chữ ký nhận được
 export function xacThucCallbackVnpay(
   cacThamSo: Record<string, string>,
   khoaBiMat: string,
@@ -116,7 +114,6 @@ export function xacThucCallbackVnpay(
 
 export const verifyVnpayCallback = xacThucCallbackVnpay;
 
-/** VNPay timestamp format: YYYYMMDDHHmmss in GMT+7. */
 export function dinhDangNgayGioVnpay(ngayGio: Date): string {
   // Chuyển thời điểm sang GMT+7 rồi ghép các phần thành YYYYMMDDHHmmss,
   // định dạng ngày giờ VNPay yêu cầu.
@@ -127,7 +124,7 @@ export function dinhDangNgayGioVnpay(ngayGio: Date): string {
 
 export const formatDate = dinhDangNgayGioVnpay;
 
-/** Normalize IP for VNPay (strips IPv6 prefix, takes first in X-Forwarded-For). */
+// Chuẩn hóa địa chỉ IP client để gửi cho VNPay, bỏ IPv6 loopback/mapped IPv4
 export function chuanHoaDiaChiIp(diaChiIp: string): string {
   // Chuẩn hóa IPv6 loopback/mapped IPv4, lấy IP đầu khi proxy gửi danh sách
   // X-Forwarded-For, giới hạn độ dài và dùng loopback làm giá trị dự phòng.
@@ -139,7 +136,7 @@ export function chuanHoaDiaChiIp(diaChiIp: string): string {
 
 export const normalizeIp = chuanHoaDiaChiIp;
 
-/** Read VNPay config from environment variables. */
+// Lấy cấu hình VNPay từ biến môi trường, trả về object chuẩn
 export function layCauHinhVnpayTuEnv(): VnpayConfig {
   // Nạp .env nếu cần, sau đó trả về cấu hình chuẩn; returnUrl có địa chỉ local
   // làm mặc định để môi trường phát triển có thể chạy khi đã khai báo credentials.
@@ -153,7 +150,7 @@ export function layCauHinhVnpayTuEnv(): VnpayConfig {
 
 export const vnpayConfigFromEnv = layCauHinhVnpayTuEnv;
 
-/** Check if VNPay credentials are properly configured (not placeholder values). */
+// Kiểm tra xem VNPay đã được cấu hình đầy đủ hay chưa (có TMN code và secret, không dùng placeholder)
 export function kiemTraDaCauHinhVnpay(cauHinh?: VnpayConfig): boolean {
   // Có đủ merchant code và secret, đồng thời không còn dùng giá trị placeholder,
   // mới được xem là cấu hình sẵn sàng để tạo giao dịch.
@@ -175,11 +172,7 @@ export interface BuildVnpayUrlParams {
   now?: Date;
 }
 
-/**
- * Build the signed VNPay payment redirect URL.
- * - amount is sent as totalAmount × 100 (VNPay convention)
- * - uses order.id as vnp_TxnRef
- */
+// Tạo đường dẫn thanh toán VNPay với các tham số đã ký, trả về URL đầy đủ
 export function taoDuongDanThanhToanVnpay({
   order: donHang,
   config: cauHinh,

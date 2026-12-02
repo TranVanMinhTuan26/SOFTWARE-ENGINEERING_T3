@@ -129,6 +129,7 @@ export function useCartCheckout({
           qty: item.qty,
         }));
 
+        // Gọi API tạo đơn hàng mới
         const orderRes = await fetch(`${API}/orders`, {
           method: 'POST',
           headers: {
